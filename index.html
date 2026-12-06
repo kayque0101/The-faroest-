@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Faroest — Aventura 2D no Velho Oeste</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rye&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Canvas Principal -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Vinheta cinematográfica e overlay de Dead Eye / Dano -->
+    <div id="vignette-overlay"></div>
+    <div id="deadeye-overlay"></div>
+    <div id="damage-overlay"></div>
+
+    <!-- TELA INICIAL / CRIAÇÃO DE PERSONAGEM -->
+    <section id="title-screen" class="screen active">
+      <div class="title-backdrop"></div>
+      <div class="title-card">
+        <div class="brand-badge">EDIÇÃO FRONTEIRA 2D</div>
+        <h1 class="game-title">THE FAROEST</h1>
+        <p class="game-subtitle">Inspirado em Red Dead Redemption &bull; Honra, Poeira e Pólvora</p>
+
+        <form id="character-form" class="character-form" autocomplete="off">
+          <div class="form-group">
+            <label for="player-name">Nome do Personagem</label>
+            <input
+              type="text"
+              id="player-name"
+              name="playerName"
+              maxlength="20"
+              placeholder="Digite o nome do seu pistoleiro(a)..."
+              value="Arthur Silva"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Escolha seu Personagem <span class="fixed-tag">(Modelos Pré-Definidos)</span></label>
+            <div class="gender-grid">
+              <label class="gender-card selected" data-gender="male">
+                <input type="radio" name="gender" value="male" checked />
+                <canvas id="preview-male" width="110" height="120"></canvas>
+                <div class="gender-info">
+                  <span class="gender-title">Homem</span>
+                  <span class="gender-role">Pistoleiro da Fronteira</span>
+                  <span class="gender-desc">Chapéu Stetson marrom, sobretudo de couro e lenço carmesim.</span>
+                </div>
+              </label>
+
+              <label class="gender-card" data-gender="female">
+                <input type="radio" name="gender" value="female" />
+                <canvas id="preview-female" width="110" height="120"></canvas>
+                <div class="gender-info">
+                  <span class="gender-title">Mulher</span>
+                  <span class="gender-role">Caçadora de Recompensas</span>
+                  <span class="gender-desc">Chapéu ranger com fivela dourada, colete escarlate e botas de montaria.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="controls-preview">
+            <span><strong>WASD</strong> Mover</span>
+            <span><strong>Mouse / Clique</strong> Mirar e Atirar</span>
+            <span><strong>Q / Botão Dir.</strong> Dead Eye</span>
+            <span><strong>F</strong> Montar Cavalo</span>
+            <span><strong>H</strong> Assobiar</span>
+            <span><strong>E</strong> Interagir</span>
+          </div>
+
+          <button type="submit" id="start-btn" class="btn-western">
+            CAVALGAR PARA REDWATER
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- HUD IN-GAME -->
+    <div id="hud" class="hidden">
+      <!-- Topo Esquerdo: Identidade, Dinheiro, Procurado, Missão -->
+      <div class="hud-top-left">
+        <div class="wanted-banner hidden" id="wanted-banner">
+          <span class="wanted-star">&#9733;</span>
+          <span id="wanted-text">PROCURADO &bull; $50</span>
+        </div>
+        <div class="mission-box" id="mission-box">
+          <div class="mission-header">
+            <span class="mission-tag" id="mission-tag">MISSÃO ATUAL</span>
+            <span class="player-money" id="player-money">$ 25.00</span>
+          </div>
+          <h2 id="mission-title">Boas-vindas a Redwater</h2>
+          <p id="mission-objective">Fale com o Xerife Morgan na Delegacia [E].</p>
+        </div>
+      </div>
+
+      <!-- Topo Direito: Controles rápidos / Áudio / Ajuda -->
+      <div class="hud-top-right">
+        <div class="player-badge">
+          <span id="hud-player-name">Arthur Silva</span>
+          <span class="region-name" id="region-name">Cidade de Redwater</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" title="Alternar Som">Som: ON</button>
+          <button id="btn-help" class="icon-btn" title="Controles e Missões">Ajuda [Esc]</button>
+        </div>
+      </div>
+
+      <!-- Topo Centro: Barra de Honra Estilo RDR -->
+      <div class="honor-container" title="Barra de Honra: Ações justas aumentam, crimes reduzem">
+        <span class="honor-icon outlaw" title="Fora-da-Lei">&#9760;</span>
+        <div class="honor-track">
+          <div class="honor-center-mark"></div>
+          <div class="honor-marker" id="honor-marker"></div>
+        </div>
+        <span class="honor-icon lawman" title="Herói da Fronteira">&#9733;</span>
+        <div class="honor-label" id="honor-label">Honra Neutra</div>
+      </div>
+
+      <!-- Canto Inferior Esquerdo: Minimapa + Cores (Vida, Stamina, Dead Eye) -->
+      <div class="hud-bottom-left">
+        <div class="radar-wrapper">
+          <canvas id="minimap-canvas" width="164" height="164"></canvas>
+          <div class="radar-ring"></div>
+        </div>
+        <div class="cores-row">
+          <div class="core-badge" title="Vida">
+            <svg viewBox="0 0 48 48" class="core-svg">
+              <circle cx="24" cy="24" r="20" class="core-bg" />
+              <circle cx="24" cy="24" r="20" class="core-fill health" id="ring-health" />
+            </svg>
+            <span class="core-glyph">&#10084;</span>
+            <span class="core-text" id="text-health">100</span>
+          </div>
+          <div class="core-badge" title="Stamina (Correr com Shift)">
+            <svg viewBox="0 0 48 48" class="core-svg">
+              <circle cx="24" cy="24" r="20" class="core-bg" />
+              <circle cx="24" cy="24" r="20" class="core-fill stamina" id="ring-stamina" />
+            </svg>
+            <span class="core-glyph">&#9889;</span>
+            <span class="core-text" id="text-stamina">100</span>
+          </div>
+          <div class="core-badge" title="Dead Eye (Pressione Q ou Botão Direito)">
+            <svg viewBox="0 0 48 48" class="core-svg">
+              <circle cx="24" cy="24" r="20" class="core-bg" />
+              <circle cx="24" cy="24" r="20" class="core-fill deadeye" id="ring-deadeye" />
+            </svg>
+            <span class="core-glyph">&#10038;</span>
+            <span class="core-text" id="text-deadeye">100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Canto Inferior Direito: Arma, Munição, Cavalo & Dica de Interação -->
+      <div class="hud-bottom-right">
+        <div class="interaction-prompt hidden" id="interaction-prompt">
+          Pressione <strong>[E]</strong> para interagir
+        </div>
+        <div class="weapon-panel">
+          <div class="horse-status" id="horse-status">
+            Cavalo: <span id="horse-state">Pronto [F / H]</span>
+          </div>
+          <div class="ammo-display">
+            <span class="weapon-name">Revólver Cattleman</span>
+            <div class="ammo-count">
+              <span id="ammo-mag">6</span> / <span id="ammo-reserve">36</span>
+            </div>
+          </div>
+          <div class="bullet-cylinders" id="bullet-cylinders"></div>
+        </div>
+      </div>
+
+      <!-- Notificações / Legendas Cinematográficas -->
+      <div id="toast-banner" class="toast-banner hidden"></div>
+    </div>
+
+    <!-- MODAL DE DIÁLOGO / ESCOLHA / SALOON -->
+    <div id="dialog-modal" class="modal hidden">
+      <div class="modal-card western-panel">
+        <div class="dialog-speaker" id="dialog-speaker">Xerife Morgan</div>
+        <p class="dialog-text" id="dialog-text"></p>
+        <div class="dialog-choices" id="dialog-choices"></div>
+      </div>
+    </div>
+
+    <!-- MODAL DE PAUSA / AJUDA -->
+    <div id="help-modal" class="modal hidden">
+      <div class="modal-card western-panel">
+        <h2>Manual do Pistoleiro</h2>
+        <ul class="help-list">
+          <li><strong>W A S D / Setas:</strong> Caminhar ou cavalgar pela fronteira.</li>
+          <li><strong>Shift:</strong> Correr (a pé) ou galopar rápido (no cavalo).</li>
+          <li><strong>Mouse + Clique Esquerdo:</strong> Mirar e disparar o revólver.</li>
+          <li><strong>R:</strong> Recarregar tambor do revólver (6 balas).</li>
+          <li><strong>Q ou Botão Direito:</strong> Ativar <em>Dead Eye</em> — o tempo desacelera! Clique nos inimigos para marcar alvos com <strong>X</strong> e solte/pressione novamente para disparar em sequência mortal.</li>
+          <li><strong>F:</strong> Montar ou desmontar do seu cavalo.</li>
+          <li><strong>H:</strong> Assobiar para chamar seu cavalo até você.</li>
+          <li><strong>E:</strong> Conversar com NPCs, aceitar missões, comprar tônicos no Saloon ou pagar fiança na Delegacia.</li>
+        </ul>
+        <div class="modal-footer">
+          <button id="btn-close-help" class="btn-western">Continuar Jogando</button>
+          <button id="btn-restart-menu" class="btn-secondary">Voltar ao Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA DE MORTE / GAME OVER ESTILO RDR -->
+    <div id="gameover-modal" class="modal hidden">
+      <div class="modal-card western-panel gameover-card">
+        <h2 class="red-dead-title">MORTO</h2>
+        <p id="gameover-reason">Você tombou na poeira de Redwater.</p>
+        <div class="modal-footer">
+          <button id="btn-respawn" class="btn-western">Renascer no Acampamento (-$5)</button>
+          <button id="btn-gameover-menu" class="btn-secondary">Menu Principal</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TELA DE CONCLUSÃO DA HISTÓRIA -->
+    <div id="victory-modal" class="modal hidden">
+      <div class="modal-card western-panel victory-card">
+        <div class="brand-badge">LENDA DO OESTE</div>
+        <h2 id="victory-title">A Fronteira Foi Conquistada!</h2>
+        <p id="victory-summary"></p>
+        <div class="modal-footer">
+          <button id="btn-continue-freeroam" class="btn-western">Continuar no Modo Livre</button>
+          <button id="btn-victory-menu" class="btn-secondary">Menu Principal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
